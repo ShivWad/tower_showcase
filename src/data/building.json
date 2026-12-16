@@ -1,0 +1,44 @@
+{
+  "_note": "SAMPLE DATA. Placeholder building, prices and availability for the pitch demo. Replace with the client's real data.",
+  "name": "Halden",
+  "subtitle": "Residences",
+  "address": "Sample site · 12 levels · 11 private residences",
+  "currency": "USD",
+  "types": {
+    "A": {
+      "name": "Residence A",
+      "layout": "A",
+      "beds": 3,
+      "baths": 3.5,
+      "summary": "Full-floor three-bedroom with a corner kitchen and a separate media room."
+    },
+    "B": {
+      "name": "Residence B",
+      "layout": "B",
+      "beds": 4,
+      "baths": 3.5,
+      "summary": "The A plan mirrored, with a fourth bedroom in place of the study and a library in place of the media room."
+    },
+    "PH": {
+      "name": "The Penthouse",
+      "layout": "PH",
+      "beds": 2,
+      "baths": 2.5,
+      "summary": "Top-floor residence set back behind a 90 m² terrace with a lap pool."
+    }
+  },
+  "levels": [
+    { "n": 12, "type": "PH", "status": "available", "price": null, "view": "360° skyline" },
+    { "n": 11, "type": "B", "status": "reserved", "price": 3950000, "view": "South & west" },
+    { "n": 10, "type": "B", "status": "available", "price": 3880000, "view": "South & west" },
+    { "n": 9, "type": "B", "status": "sold", "price": 3810000, "view": "South & west" },
+    { "n": 8, "type": "B", "status": "available", "price": 3740000, "view": "South & west" },
+    { "n": 7, "type": "B", "status": "available", "price": 3670000, "view": "South & west" },
+    { "n": 6, "type": "A", "status": "reserved", "price": 3120000, "view": "South & east" },
+    { "n": 5, "type": "A", "status": "available", "price": 3060000, "view": "South & east" },
+    { "n": 4, "type": "A", "status": "sold", "price": 3000000, "view": "South & east" },
+    { "n": 3, "type": "A", "status": "available", "price": 2940000, "view": "Garden & east" },
+    { "n": 2, "type": "A", "status": "sold", "price": 2880000, "view": "Garden" },
+    { "n": 1, "type": "LOBBY", "status": "amenity", "price": null, "view": null }
+  ]
+}

@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#14110e" />
+    <title>Halden Residences · Choose a level</title>
+    <meta name="description" content="Interactive 3D demo: choose a level of a residential tower, open it in cutaway and explore it room by room. Sample building and data." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  </head>
+  <body>
+    <div id="stage" class="stage" aria-hidden="true"></div>
+
+    <header class="brand">
+      <p class="brand__name">Halden</p>
+      <p class="brand__sub">Residences</p>
+    </header>
+
+    <button type="button" class="enquire-btn" data-action="enquire">Enquire</button>
+
+    <nav class="stack" aria-label="Levels">
+      <ol class="stack__list" id="stack"></ol>
+    </nav>
+
+    <aside class="sheet" id="sheet" aria-live="polite"></aside>
+
+    <div class="dock" id="dock">
+      <button type="button" class="dock__back" id="back" hidden>
+        <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3 5 8l5 5" /></svg>
+        <span id="back-label">Back</span>
+      </button>
+      <ol class="dock__crumbs" id="crumbs" aria-label="You are here"></ol>
+      <p class="dock__hint" id="hint"></p>
+    </div>
+
+    <p class="demo-note">Demo · sample building, layouts and prices</p>
+
+    <aside class="drawer" id="drawer" aria-labelledby="drawer-title" hidden>
+      <div class="drawer__head">
+        <h2 class="drawer__title" id="drawer-title">Enquire</h2>
+        <button type="button" class="icon-btn" data-action="close-drawer" aria-label="Close enquiry">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m4 4 8 8M12 4l-8 8" /></svg>
+        </button>
+      </div>
+      <form class="drawer__form" id="enquiry-form" novalidate>
+        <label class="field">
+          <span class="field__label">Your name</span>
+          <input name="name" autocomplete="name" required />
+        </label>
+        <label class="field">
+          <span class="field__label">Email</span>
+          <input name="email" type="email" autocomplete="email" required />
+          <span class="field__error" id="email-error" hidden>Enter an email address like name@example.com.</span>
+        </label>
+        <label class="field">
+          <span class="field__label">Residence of interest</span>
+          <select name="level" id="enquiry-level"></select>
+        </label>
+        <label class="field">
+          <span class="field__label">Message <em>(optional)</em></span>
+          <textarea name="message" rows="3"></textarea>
+        </label>
+        <button type="submit" class="btn btn--brass">Request details</button>
+        <p class="drawer__fine">This is a demo. Nothing you enter is sent or stored.</p>
+      </form>
+      <div class="drawer__done" id="enquiry-done" hidden></div>
+    </aside>
+
+    <div class="loader" id="loader">
+      <p class="loader__name">Halden</p>
+      <div class="loader__bar"><span id="loader-bar"></span></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
