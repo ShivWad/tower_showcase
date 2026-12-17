@@ -27,7 +27,7 @@ try {
   loader.insertAdjacentHTML('beforeend', '<p class="sheet__text">This demo needs WebGL. Try a current version of Chrome, Edge, Safari or Firefox.</p>');
   throw err;
 }
-const { renderer, composer, labels, scene, camera, controls } = stage;
+const { renderer, composer, labels, scene, camera, controls, planLight } = stage;
 progress(0.35);
 
 const tower = buildTower(building);
@@ -76,7 +76,7 @@ function towerView() {
   // low enough to put sky behind the tower, like a street-level golden-hour shot
   const target = new THREE.Vector3(0, tower.height * 0.5, 0);
   const r = narrow() ? 200 : 150;
-  return { target, pos: orbit(target, r, 7, 34) };
+  return { target, pos: orbit(target, r, 8, 24) };
 }
 function levelView(n) {
   const l = levelByN.get(n);
@@ -153,12 +153,15 @@ function showInterior(n) {
   }
   const l = levelByN.get(n);
   l.group.add(it.group);
+  const y = l.base + SLAB_TOP;
+  planLight.target.position.set(0, y, 0);
+  planLight.position.set(18, y + 70, 30);
+  gsap.to(planLight, { intensity: 1.7, duration: T(1.2), delay: T(0.6), ease: 'power2.out', overwrite: 'auto' });
   it.group.visible = true;
   for (const e of it.rooms.values()) { e.hover = 0; e.selected = 0; e.dim = 0; applyRoomLook(e); }
   // walls rise out of the slab, furniture settles after them
   gsap.fromTo(it.walls.map((w) => w.scale), { y: 0.001 }, { y: 1, duration: T(0.9), ease: 'expo.out', delay: T(0.7), stagger: reduced ? 0 : 0.012, overwrite: 'auto' });
-  const fm = it.furniture.flatMap((m) => [m.material, ...m.children.map((c) => c.material)]);
-  gsap.fromTo(fm, { opacity: 0 }, { opacity: 1, duration: T(0.8), delay: T(1.15), ease: 'power2.out', overwrite: 'auto' });
+  gsap.fromTo(it.mats, { opacity: 0 }, { opacity: 1, duration: T(0.8), delay: T(1.15), ease: 'power2.out', overwrite: 'auto' });
   gsap.fromTo(it.furniture.map((m) => m.position), { y: 0.9 }, { y: 0.04, duration: T(0.9), delay: T(1.15), ease: 'expo.out', stagger: reduced ? 0 : 0.01, overwrite: 'auto' });
   gsap.delayedCall(T(1.3), () => { if (state.level === n) labels.domElement.classList.add('is-on'); });
   return it;
@@ -168,11 +171,12 @@ function hideInterior(n) {
   const it = interiors.get(n);
   if (!it) return;
   labels.domElement.classList.remove('is-on');
+  gsap.to(planLight, { intensity: 0, duration: T(0.6), ease: 'power2.in', overwrite: 'auto' });
   for (const el of it.labelEls) el.remove();
   it.plate.visible = false;
   for (const e of it.rooms.values()) if (e.dims) e.dims.visible = false;
   gsap.to(it.walls.map((w) => w.scale), { y: 0.001, duration: T(0.45), ease: 'power2.in', overwrite: 'auto' });
-  gsap.to(it.furniture.flatMap((m) => [m.material, ...m.children.map((c) => c.material)]), {
+  gsap.to(it.mats, {
     opacity: 0, duration: T(0.3), overwrite: 'auto',
     onComplete: () => {
       if (state.level === n) return;
@@ -382,7 +386,8 @@ function cullLabels() {
     e.labelEl.classList.toggle('is-off', off);
   }
 }
-renderer.setAnimationLoop(() => {
+renderer.setAnimationLoop((t) => {
+  stage.tick(t / 1000);
   controls.update();
   composer.render();
   labels.render(scene, camera);

@@ -1,11 +1,11 @@
 // A level's cutaway: room floors, walls cut at 1.35 m with a dark section cap (poché, as on a plan),
-// furniture blocks and a label per room. Built on demand when a level is opened.
+// textured floors, furnished rooms (see furnish.js) and a label per room. Built on demand when a level is opened.
 import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
 import { PALETTE } from './stage.js';
 import { SLAB_TOP } from './tower.js';
 import { footprint } from './layouts.js';
+import { furnish, floorFinish } from './furnish.js';
 
 const WALL_H = 1.35;
 const WALL_T = 0.14;
@@ -21,19 +21,6 @@ const FLOOR_TONES = {
   dressing: 0x977b5f,
   terrace: 0x8a6a4c, // teak deck
   core: 0x5a524a,
-};
-
-// [colour, roughness, metalness]
-const FURNITURE = {
-  sofa: [0x7f8c7f, 0.9, 0], // sage linen
-  bed: [0xf3efe8, 0.85, 0],
-  table: [0x5b4130, 0.55, 0], // walnut
-  counter: [0xebe7e0, 0.25, 0], // marble
-  chair: [0x8b5a3c, 0.6, 0], // cognac leather
-  cabinet: [0x5b4130, 0.55, 0],
-  bath: [0xfbf9f5, 0.2, 0],
-  lounger: [0xe9e2d6, 0.85, 0],
-  planter: [0x4b3a2a, 0.4, 0.7],
 };
 
 const tmpColor = new THREE.Color();
@@ -72,16 +59,29 @@ export function buildInterior(layout) {
   group.position.y = SLAB_TOP;
   const rooms = new Map();
   const walls = [];
-  const furniture = [];
 
   // room floors + hit volumes + outlines + labels
   for (const r of layout.rooms) {
     const [x0, z0, x1, z1] = r.rect;
     const [w, d] = r.dims;
     const [cx, cz] = r.center;
-    // a little emissive stands in for the apartment's own lighting, so the plan reads warm even in shade
-    const tone = FLOOR_TONES[r.kind] ?? 0xd0c8ba;
-    const mat = new THREE.MeshStandardMaterial({ color: tone, roughness: 0.75, emissive: tone, emissiveIntensity: 0.28 });
+    // finished floor: oak, stone, marble or teak, repeated at true scale; a little emissive stands in
+    // for the apartment's own lighting so the plan reads warm at night
+    const finish = floorFinish(r.kind);
+    let mat;
+    if (finish) {
+      const map = finish.map.clone();
+      map.repeat.set(w / finish.size, d / finish.size);
+      map.offset.set((x0 * 0.37) % 1, (z0 * 0.53) % 1);
+      map.needsUpdate = true;
+      mat = new THREE.MeshStandardMaterial({
+        map, color: 0xffffff, roughness: r.kind === 'bath' || r.kind === 'hall' || r.kind === 'kitchen' ? 0.3 : 0.6,
+        emissive: 0xffffff, emissiveMap: map, emissiveIntensity: 0.2,
+      });
+    } else {
+      const tone = FLOOR_TONES[r.kind] ?? 0xd0c8ba;
+      mat = new THREE.MeshStandardMaterial({ color: tone, roughness: 0.75, emissive: tone, emissiveIntensity: 0.2 });
+    }
     const floor = new THREE.Mesh(new THREE.BoxGeometry(w - 0.02, FLOOR_T, d - 0.02), mat);
     floor.position.set(cx, FLOOR_T / 2, cz);
     floor.receiveShadow = true;
@@ -151,7 +151,7 @@ export function buildInterior(layout) {
   group.add(plate);
 
   // walls (plaster) with a dark section cap
-  const wallMat = new THREE.MeshStandardMaterial({ color: PALETTE.plaster, roughness: 0.8, emissive: 0xffe6c4, emissiveIntensity: 0.16 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf2e8d8, roughness: 0.85, emissive: 0xffe2bc, emissiveIntensity: 0.1 });
   const capMat = new THREE.MeshStandardMaterial({ color: PALETTE.poche, roughness: 0.9 });
   for (const run of layout.walls) {
     const len = run.b - run.a + WALL_T;
@@ -171,40 +171,12 @@ export function buildInterior(layout) {
     walls.push(wall);
   }
 
-  // furniture: soft rounded blocks, like a model-maker's furniture
-  for (const f of layout.furniture) {
-    const [w, d] = f.s;
-    const h = f.h;
-    const [tone, rough, metal] = FURNITURE[f.kind] ?? [0xefe8dc, 0.7, 0];
-    const mat = new THREE.MeshStandardMaterial({
-      color: tone, roughness: rough, metalness: metal, transparent: true, opacity: 1, emissive: tone, emissiveIntensity: 0.14,
-    });
-    const geo = new RoundedBoxGeometry(w, h, d, 2, Math.min(0.08, h / 3, w / 4, d / 4));
-    geo.translate(0, h / 2, 0);
-    const m = new THREE.Mesh(geo, mat);
-    m.position.set(f.c[0], FLOOR_T, f.c[1]);
-    m.castShadow = true;
-    m.receiveShadow = true;
-    if (f.kind === 'bed') {
-      // pillows along the head end (the long side nearest a wall is unknown; use the shorter dimension's end)
-      const alongZ = d >= w;
-      const pg = new RoundedBoxGeometry(alongZ ? w * 0.8 : 0.35, 0.14, alongZ ? 0.35 : d * 0.8, 2, 0.05);
-      pg.translate(0, h + 0.07, 0);
-      const p = new THREE.Mesh(pg, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8, transparent: true }));
-      const sign = alongZ ? Math.sign(-f.c[1]) || 1 : Math.sign(-f.c[0]) || 1;
-      // headboard faces the façade: pillows sit on the side away from the plan's centre line
-      if (alongZ) p.position.z = (-sign * (d / 2 - 0.3));
-      else p.position.x = (-sign * (w / 2 - 0.3));
-      p.castShadow = true;
-      m.add(p);
-    }
-    group.add(m);
-    furniture.push(m);
-  }
+  // furniture, rugs, plants, lamps and downlight pools
+  const { pieces: furniture, mats } = furnish(layout, group, FLOOR_T);
 
   const labelEls = [];
   group.traverse((o) => { if (o.isCSS2DObject) labelEls.push(o.element); });
-  return { group, rooms, walls, furniture, plate, labelEls, hits: [...rooms.values()].filter((e) => e.hit).map((e) => e.hit) };
+  return { group, rooms, walls, furniture, mats, plate, labelEls, hits: [...rooms.values()].filter((e) => e.hit).map((e) => e.hit) };
 }
 
 // Room tone from three numbers: hover and selected warm it towards brass, dim darkens the rest.
