@@ -307,14 +307,17 @@ canvas.addEventListener('pointermove', (e) => {
   else setHoverRoom(p?.room ?? null);
   stageEl.classList.toggle('is-pointing', !!p);
 });
-canvas.addEventListener('pointerleave', () => {
+canvas.addEventListener('pointerleave', (e) => {
+  // touch pointers "leave" every time the finger lifts: only a mouse leaving should clear the preview
+  if (e.pointerType !== 'mouse') return;
   if (state.mode === 'tower') setHoverLevel(null);
   else setHoverRoom(null);
   stageEl.classList.remove('is-pointing');
 });
 canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY, t: performance.now() }; controls.autoRotate = false; });
 canvas.addEventListener('pointerup', (e) => {
-  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) return;
+  // a tap, not a drag (fingers wobble more than a mouse)
+  if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > (e.pointerType === 'mouse' ? 6 : 12)) return;
   down = null;
   const p = pick(e);
   if (state.mode === 'tower') {
