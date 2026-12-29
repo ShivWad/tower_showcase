@@ -20,6 +20,8 @@ export const SLAB_TOP = SLAB_T;
 // virtual grid of rooms and shades whichever ceiling, floor or wall it hits. You see furnished, lit
 // rooms with real parallax as the camera moves, for the cost of one material. Each room gets its own
 // light colour, brightness, curtains and furniture from a hash of its grid cell; some are dark.
+// Keep pow() bases non-negative and smoothstep() edges ascending: GLSL leaves the rest undefined, Apple GPUs
+// can return NaN for it, and the bloom pass spreads a single NaN pixel over the whole picture.
 const ROOM_GLSL = /* glsl */ `
   uniform vec3 uBoxMin; uniform vec3 uRoom; uniform float uSeed; uniform float uHover; uniform float uOpen; uniform float uLobby;
   varying vec3 vRoomPos; varying vec3 vRoomCam; varying vec3 vRoomN;
@@ -45,8 +47,8 @@ const ROOM_GLSL = /* glsl */ `
         // ceiling: cove glow at the edges, a grid of downlights
         float edge = min(min(uvw.x, 1.0 - uvw.x), min(uvw.z, 1.0 - uvw.z));
         vec2 g = fract(uvw.xz * vec2(2.0, 2.0)) - 0.5;
-        float spot = smoothstep(0.09, 0.0, length(g));
-        c = vec3(0.3, 0.25, 0.21) + warm * (smoothstep(0.1, 0.0, edge) * 1.1 + spot * 3.0);
+        float spot = 1.0 - smoothstep(0.0, 0.09, length(g));
+        c = vec3(0.3, 0.25, 0.21) + warm * ((1.0 - smoothstep(0.0, 0.1, edge)) * 1.1 + spot * 3.0);
       } else {
         // floor: warm timber or stone, pooled light, a rug in the middle
         vec3 fl = mix(vec3(0.32, 0.2, 0.12), vec3(0.55, 0.5, 0.44), step(0.6, h4));
@@ -60,7 +62,8 @@ const ROOM_GLSL = /* glsl */ `
       float u = (t == tf.x) ? uvw.z : uvw.x;
       float v = uvw.y;
       vec3 wall = mix(vec3(0.78, 0.68, 0.56), vec3(0.42, 0.33, 0.26), step(0.75, h2));
-      float wash = exp(-pow((fract(u * 2.0) - 0.5) * 3.2, 2.0)) * smoothstep(0.25, 0.95, v);
+      float wu = (fract(u * 2.0) - 0.5) * 3.2;
+      float wash = exp(-wu * wu) * smoothstep(0.25, 0.95, v);
       c = wall * (0.45 + 0.9 * wash + 0.8 * smoothstep(0.88, 1.0, v));
       // artwork
       vec2 a = abs(vec2(u - (0.3 + 0.4 * h3), v - 0.58));
@@ -80,7 +83,7 @@ const ROOM_GLSL = /* glsl */ `
     vec3 fp = pos - uBoxMin;
     float along = fract(abs(vRoomN.x) > 0.5 ? fp.z / uRoom.z : fp.x / uRoom.x);
     float drawn = (1.0 - uLobby) * step(0.35, h4) * (0.18 + 0.3 * h1);
-    float curtain = smoothstep(drawn, drawn - 0.02, along) + smoothstep(1.0 - drawn, 1.0 - drawn + 0.02, along);
+    float curtain = 1.0 - smoothstep(drawn - 0.02, drawn, along) + smoothstep(1.0 - drawn, 1.0 - drawn + 0.02, along);
     c = mix(c, warm * level * vec3(0.95, 0.85, 0.72), clamp(curtain, 0.0, 1.0) * 0.8);
 
     vec3 dark = vec3(0.006, 0.008, 0.014) + vec3(0.05, 0.07, 0.12) * step(0.93, h2) * smoothstep(0.0, 0.5, uvw.y);

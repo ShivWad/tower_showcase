@@ -47,7 +47,7 @@ function skyMaterial() {
         vec3 d = normalize(vDir);
         float h = d.y;
         vec2 sd = normalize(sunDir.xz);
-        float toward = dot(normalize(d.xz + 1e-5), sd) * 0.5 + 0.5;   // 1 = sunset side
+        float toward = clamp(dot(normalize(d.xz + 1e-5), sd) * 0.5 + 0.5, 0.0, 1.0);   // 1 = sunset side; pow() needs it >= 0
         float sunNear = pow(max(dot(d, sunDir), 0.0), 6.0);
 
         vec3 zenith = vec3(0.012, 0.03, 0.095);
@@ -77,7 +77,7 @@ function skyMaterial() {
           c += vec3(star * 1.4);
         }
         // below the horizon the sky only matters for reflections: keep it the fog colour
-        if (h < 0.0) c = mix(vec3(0.11, 0.13, 0.26), vec3(0.03, 0.04, 0.08), smoothstep(0.0, -0.3, h));
+        if (h < 0.0) c = mix(vec3(0.11, 0.13, 0.26), vec3(0.03, 0.04, 0.08), 1.0 - smoothstep(-0.3, 0.0, h));
         gl_FragColor = vec4(c, 1.0);
       }`,
   });
@@ -376,7 +376,7 @@ function buildWater(host, small) {
           uv.xy += n * vec2(0.004, 0.012) * uv.w * (1.0 - smoothstep(150.0, 1400.0, dist));
           vec3 refl = texture2DProj(tDiffuse, uv).rgb;
           vec3 view = normalize(cameraPosition - vWorld);
-          float fres = 0.25 + 0.75 * pow(1.0 - max(view.y, 0.0), 4.0);
+          float fres = 0.25 + 0.75 * pow(1.0 - clamp(view.y, 0.0, 1.0), 4.0);
           vec3 deep = vec3(0.008, 0.016, 0.035);
           vec3 c = mix(deep, refl * vec3(0.82, 0.88, 0.95), fres);
           // far water fades into the haze at the horizon
