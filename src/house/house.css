@@ -1,0 +1,31 @@
+/* The house page: two levels instead of twelve, no prices or enquiry. Extends src/style.css. */
+.stack__row { grid-template-columns: 1fr auto; padding: 12px 6px; }
+.stack__name { font: 500 19px/1.1 var(--display); color: var(--ink-2); }
+.stack__count { font-size: 12px; color: var(--muted); }
+.stack__row:hover .stack__name, .stack__row.is-hover .stack__name, .stack__row.is-current .stack__name { color: var(--brass-hi); }
+.stack { top: calc(var(--edge) + 118px); transform: none; }
+.stack.ui-in, body.is-ready .stack.ui-in { transform: none; }
+.sheet { top: var(--edge); max-height: calc(100% - 2 * var(--edge) - 70px); } /* stays clear of the dock */
+.rooms button { padding: 7px 2px; }
+.dock__turn {
+  padding: 9px 14px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--plaque-2);
+  color: var(--ink);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.dock__turn:hover { border-color: var(--brass); }
+.dock__turn[hidden], .room-label[hidden], .dim-label[hidden] { display: none !important; }
+
+@media (max-width: 760px) {
+  .stack { top: calc(var(--edge) + 78px); }
+  .stack__row { padding: 9px 12px; }
+  .stack__name { font-size: 16px; }
+  .stack__count { display: none; }
+  .sheet { top: auto; max-height: 38vh; }
+  .demo-note { display: none; }
+  .room-label:not(.is-selected) .room-label__name { font-size: 9px; letter-spacing: 0.02em; }
+  .stage::after { height: 150px; }
+}

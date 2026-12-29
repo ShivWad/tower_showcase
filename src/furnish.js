@@ -177,7 +177,7 @@ export function createKit() {
 }
 
 // Pieces are built in a local frame: width along x, depth along z, back against -z, floor at y = 0.
-const B = {
+export const B = {
   sofa(k, g, w, d, h, o) {
     const fabric = k.mat(o.room.kind === 'study' || o.room.id === 'media' || o.room.id === 'wine' ? P.velvet : P.boucle, 0.95);
     k.rb(g, w, 0.12, d, k.mat(P.nero, 0.6), 0, 0, 0, 0.02); // plinth

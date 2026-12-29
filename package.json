@@ -9,8 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@fontsource-variable/bodoni-moda": "^5.3.1",
-    "@fontsource-variable/hanken-grotesk": "^5.3.1",
+    "@fontsource-variable/figtree": "^6.0.0",
+    "@fontsource-variable/jost": "^6.0.0",
     "gsap": "^3.15.1",
     "three": "^0.187.0"
   },

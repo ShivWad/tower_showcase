@@ -117,7 +117,8 @@ const FinishShader = {
     }`,
 };
 
-export function createStage(host) {
+// `scenery(scene, host, small)` puts the ground and surroundings in; the tower's own site is the default.
+export function createStage(host, { scenery = towerScenery, samples = 0 } = {}) {
   const small = Math.min(window.innerWidth, window.innerHeight) < 700;
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, small ? 1.75 : 2));
@@ -137,7 +138,8 @@ export function createStage(host) {
   scene.environment = skyEnvironment(renderer);
   scene.environmentIntensity = 0.9;
   scene.fog = new THREE.Fog(FOG, 500, 2600);
-  scene.add(new THREE.Mesh(new THREE.SphereGeometry(3200, 64, 32), skyMaterial()));
+  const sky = new THREE.Mesh(new THREE.SphereGeometry(3200, 64, 32), skyMaterial());
+  scene.add(sky);
 
   const camera = new THREE.PerspectiveCamera(30, host.clientWidth / host.clientHeight, 2, 6000);
   camera.position.set(70, 70, 120);
@@ -154,7 +156,8 @@ export function createStage(host) {
 
   // Light: blue sky fill, the last warm light from the sunset raking in low from behind-left (with
   // shadows), and a cool moonlit key from the viewer's side so the facade keeps its form.
-  scene.add(new THREE.HemisphereLight(0x5d6fa8, 0x15110d, 0.65));
+  const hemi = new THREE.HemisphereLight(0x5d6fa8, 0x15110d, 0.65);
+  scene.add(hemi);
   const dusk = new THREE.DirectionalLight(0xff9c6b, 1.25);
   dusk.position.copy(SUN_DIR).multiplyScalar(220).setY(28);
   dusk.castShadow = true;
@@ -176,13 +179,14 @@ export function createStage(host) {
   planLight.shadow.normalBias = 0.03;
   scene.add(planLight, planLight.target);
 
-  scene.add(buildSite());
-  scene.add(buildSurroundings());
-  const water = buildWater(host, small);
-  scene.add(water);
+  scenery(scene, host, small);
 
   // Bloom: only what is brighter than white glows (lit ceilings, lamps, the selected-floor halo).
-  const composer = new EffectComposer(renderer);
+  const size = renderer.getDrawingBufferSize(new THREE.Vector2());
+  const composer = new EffectComposer(renderer, samples ? new THREE.WebGLRenderTarget(size.x, size.y, { type: THREE.HalfFloatType, samples }) : undefined);
+  if (samples) composer.setSize(host.clientWidth, host.clientHeight); // a custom target is measured in device pixels, the composer in CSS pixels
+  // only the scene itself needs multisampling, and it is drawn into the read buffer; two swaps a frame keep it there
+  if (samples) composer.writeBuffer.samples = 0;
   composer.addPass(new RenderPass(scene, camera));
   const bloom = new UnrealBloomPass(new THREE.Vector2(host.clientWidth, host.clientHeight), 0.5, 0.45, 0.92);
   composer.addPass(bloom);
@@ -203,7 +207,11 @@ export function createStage(host) {
 
   const tick = (t) => { finish.uniforms.time.value = t % 100; };
 
-  return { renderer, composer, labels, scene, camera, controls, planLight, tick };
+  return { renderer, composer, labels, scene, camera, controls, planLight, lights: { hemi, dusk, moon }, sky, bloom, tick };
+}
+
+function towerScenery(scene, host, small) {
+  scene.add(buildSite(), buildSurroundings(), buildWater(host, small));
 }
 
 const std = (color, roughness = 0.8, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness, ...extra });
@@ -219,7 +227,7 @@ function box(g, mat, [w, h, d], [x, y, z], { cast = false, receive = true } = {}
 
 // A soft additive pool of light on the ground, for lamps and uplights (cheaper than real lights).
 let poolTex = null;
-function lightPool(g, x, z, r, color = 0xffc58a, strength = 0.55, y = 0.14) {
+export function lightPool(g, x, z, r, color = 0xffc58a, strength = 0.55, y = 0.14) {
   if (!poolTex) {
     const c = document.createElement('canvas');
     c.width = c.height = 128;

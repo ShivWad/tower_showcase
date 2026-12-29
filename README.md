@@ -1,11 +1,32 @@
+# House from floor plans, and the Halden tower demo
+
+A start page and two models that share one three.js stage:
+
+- `/` (`index.html`): choose the tower or the house. Its pictures in `src/landing/` are captures of the two models, so retake them if a model changes noticeably.
+- `/house` (`house.html`): a two-level house built from `floor_plans/main_floor.jpg` and `floor_plans/lower_floor.jpg` (code in `src/house/`). The drawings are copyrighted and not in this repository.
+- `/tower` (`tower.html`): the original tower demo, described below.
+
+## The house
+
+`src/house/plan.js` holds the traced plan in the images' own pixels (16.67 px per foot, the scale that reproduces the printed room sizes): walls, openings, door swings, rooms and every furniture symbol. To correct something, read its pixel position off the drawing and edit it there.
+
+**From the plans:** wall positions, openings, windows, door swings, stair runs, fixtures, furniture, porch posts, piers and garden walls. **Assumed, because the plans don't show it:** ceiling and sill heights (`HEIGHTS`), roof shape and pitch, chimney, exterior finishes, the slope of the ground, planting, paving, rugs, plants and lamps.
+
+| What | Where |
+|---|---|
+| Walls, doors, windows, stair, roof | `src/house/build.js` |
+| Furniture and fittings | `src/house/pieces.js` |
+| Textures and materials | `src/house/materials.js` |
+| Ground, paving, trees | `src/house/site.js` |
+
 # Halden: interactive tower demo
 
 Pitch demo of a "choose your floor" residential tower. Everything is rendered live in three.js from geometry and data; there is no pre-rendered video. **All building, layout and price data is synthetic.**
 
 ```bash
 pnpm install
-pnpm dev         # http://localhost:5173
-pnpm build       # static site in dist/, host anywhere
+pnpm dev         # http://localhost:5173, then /tower or /house
+pnpm build       # static site in dist/, host anywhere that serves tower.html at /tower (GitHub Pages does)
 ```
 
 ## What it does

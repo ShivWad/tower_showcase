@@ -30,7 +30,7 @@ const BRASS = new THREE.Color(PALETTE.brass);
 // A drawing-style dimension string: hairline with 45° ticks and extension lines, label at the middle.
 // a, b: [x, z] endpoints of the measured edge; n: [x, z] unit normal pointing to where the string sits.
 const DIM_MAT = new THREE.LineBasicMaterial({ color: PALETTE.brass });
-function dimension(a, b, n, off, text, y) {
+export function dimension(a, b, n, off, text, y) {
   const g = new THREE.Group();
   const p = (pt, k) => new THREE.Vector3(pt[0] + n[0] * k, y, pt[1] + n[1] * k);
   const [a1, b1] = [p(a, off), p(b, off)];
